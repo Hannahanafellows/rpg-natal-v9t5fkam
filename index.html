@@ -54,6 +54,7 @@ ul.party li{background:#0e2016;border-radius:10px;padding:9px 12px;margin-bottom
 </section>
 
 <section id="screen-battle" class="hidden">
+ <div class="card" id="story-card"><p id="story" style="margin:0;line-height:1.6;font-size:16px"></p></div>
  <div class="card" id="boss-card"><div class="boss" id="boss-emoji"></div>
  <div class="bossname" id="boss-name"></div><div class="bosstitle" id="boss-title"></div>
  <div class="bosshp"><div class="hpfill" id="boss-fill"></div></div>
@@ -81,19 +82,19 @@ const CHARS=[
 const BOSSES=[
  {emoji:"💸",name:"Emil",title:"o velho rico sem dinheiro",hp:90,atk:[7,12],
   moves:["jogou um maço de notas falsas na party!","prometeu pagar tudo depois (nunca paga).","tentou impressionar com o carro que não é dele!"],
-  intro:"Emil apareceu ostentando o que não tem!",defeat:"Emil foi derrotado! O dinheiro era de mentira, igual ele."},
+  intro:"Era uma vez, numa ceia de Natal, uma família reunida em paz. Paz demais. Porque de repente, a campainha tocou… e quem estava na porta? EMIL, o velho rico sem dinheiro, ostentando um relógio que ele mesmo disse que era 'só emprestado'. A mãe olhou pra família. A família olhou pra mãe. Era hora de lutar.",defeat:"Emil foi derrotado! O dinheiro era de mentira, igual ele."},
  {emoji:"🏄",name:"Marcelo",title:"o surfista que tá estudando pra concurso",hp:120,atk:[9,15],
   moves:["pegou uma onda e molhou a party inteira!","disse que vai passar no concurso e aí sim vocês vão ver.","adiou a batalha pra depois da prova (mentira)."],
-  intro:"Marcelo chegou de prancha, estudando pra concurso há anos!",defeat:"Marcelo foi derrotado! Reprovado de novo, coitado."},
+  intro:"Mal a família sentou pra respirar, um cheiro de maresia invadiu a sala. MARCELO, o surfista que tá estudando pra concurso, entrou de prancha e tudo, dizendo que 'esse ano vai'. Faz anos que esse ano vai. A party levantou de novo.",defeat:"Marcelo foi derrotado! Reprovado de novo, coitado."},
  {emoji:"🪗",name:"Tadeu",title:"o forrozeiro das antigas",hp:150,atk:[11,18],
   moves:["tocou um forró tão bom que a party dançou sem querer!","girou a sanfona e acertou todo mundo!","chamou todo mundo pra dançar coladinho. Ninguém quis."],
-  intro:"Tadeu chegou com a sanfona! O forró das antigas começou!",defeat:"Tadeu foi derrotado! O forró acabou, graças a Deus."},
+  intro:"Então, do nada, uma sanfona. TADEU, o forrozeiro das antigas, já entrou tocando e chamando a mãe pra dançar coladinho. A Avó bateu o cetro no chão: 'Na minha ceia, não.' O forró ia ter que acabar na porrada.",defeat:"Tadeu foi derrotado! O forró acabou, graças a Deus."},
  {emoji:"🧾",name:"Paulo Júnior",title:"o devedor de pensão",hp:190,atk:[13,21],
   moves:["fugiu da pensão e acertou a party no caminho!","disse que depositou (não depositou).","trocou de número de novo pra não ser encontrado!"],
   intro:"PAULO JÚNIOR, o devedor de pensão em pessoa!",defeat:"PAULO JÚNIOR FOI DERROTADO! A pensão foi paga (em dano)."},
  {emoji:"🎸",name:"Kurt Cobain",title:"possuindo a Hannah 1 (plot twist!)",hp:170,atk:[12,19],kurt:true,
   moves:["tocou um riff que fez a party chorar de emoção!","gritou 'here we are now, entertain us' e acertou todo mundo!","quebrou a guitarra imaginária na party!"],
-  intro:"PLOT TWIST! Hannah 1 foi possuída pelo fantasma do Kurt Cobain — o ex que a mãe namorou num sonho! Ela virou o BOSS FINAL!",
+  intro:"A família comemorava… quando Hannah 1 começou a falar com voz rouca e pedir uma guitarra. PLOT TWIST: ela foi possuída pelo fantasma do KURT COBAIN, o ex que a mãe namorou num sonho da própria Hannah! Pra salvar o Natal, a família teria que exorcizar a própria filha/neta/sobrinha/prima. Com amor. E dano.",
   defeat:"O espírito do Kurt Cobain foi exorcizado! Hannah 1 voltou! A família venceu o Natal! 🎄🎉🎸"},
 ];
 let peer=null,hostConn=null,isHost=false,solo=false,roomCode="";
@@ -123,6 +124,7 @@ function render(){
  }
  show("screen-battle");
  const boss=BOSSES[state.bossIdx];
+ $("story").textContent=boss.intro;
  $("boss-emoji").textContent=state.bossHp>0?boss.emoji:"💀";
  $("boss-name").textContent=boss.name;$("boss-title").textContent=boss.title;
  $("boss-fill").style.width=Math.max(0,state.bossHp/boss.hp*100)+"%";
