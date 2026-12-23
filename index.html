@@ -139,8 +139,8 @@ function render(){
  btn.textContent=(boss.kurt&&myC&&myC.id==="hannah1")?"🎸 ATACAR A PARTY (possuída!)":(myC?myC.btn:"⚔️ Atacar");
  const canAct=state.bossHp>0&&me&&me.hp>0&&state.lastActor!==myId();
  btn.disabled=!canAct;
- $("turn-msg").textContent=state.bossHp<=0?"":(!me||me.hp<=0?"Você caiu! A família continua por você 💪":
-   state.lastActor===myId()?"Você já agiu — discute aí quem vai agora! 🗣️":(boss.kurt&&myC&&myC.id==="hannah1"?"Você está POSSUÍDA! Ataca a party, Kurt! 🎸":"Turno da party: discutam e UM aperta o botão! 🗣️"));
+ $("turn-msg").textContent=state.bossHp<=0?"":(!myC?"Você não escolheu personagem na sala! 😅":(!me||me.hp<=0?"Você caiu! A família continua por você 💪":
+   state.lastActor===myId()?"Você já agiu — discute aí quem vai agora! 🗣️":(boss.kurt&&myC&&myC.id==="hannah1"?"Você está POSSUÍDA! Ataca a party, Kurt! 🎸":"Turno da party: discutam e UM aperta o botão! 🗣️")));
  const next=$("btn-next");
  const showNext=(isHost||solo)&&state.bossHp<=0;
  next.classList.toggle("hidden",!showNext);
@@ -192,7 +192,7 @@ function applyAction(playerId){
    state.log.push("🎸 Kurt Cobain (na Hannah 1) "+boss.moves[Math.floor(Math.random()*boss.moves.length)]);
    hurt(target,dmg);
   }
-  state.lastActor=playerId;broadcast();shake();return;
+  state.lastActor=playerId;if(!state.players.some(x=>x.id!==playerId&&x.hp>0&&charOf(x)))state.lastActor=null;broadcast();shake();return;
  }
  if(c.kind==="heal"){
   const amt=c.min+Math.floor(Math.random()*(c.max-c.min+1));
@@ -227,6 +227,7 @@ function applyAction(playerId){
     state.log.push("💀 A party caiu… mas família não desiste! Apertem em recomeçar (anfitrião).");
   }
  }
+ if(!state.players.some(x=>x.id!==playerId&&x.hp>0&&charOf(x)))state.lastActor=null;
  broadcast();shake();
 }
 function shake(){const card=$("boss-card");card.classList.remove("shake");void card.offsetWidth;card.classList.add("shake");}
