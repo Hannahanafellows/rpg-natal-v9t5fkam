@@ -1,0 +1,284 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>RPG de Natal — Os Quatro Exes Malvados 🎄</title>
+<script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,sans-serif;background:#12261c;color:#fdf6e3;min-height:100dvh}
+.wrap{max-width:540px;margin:auto;padding:18px 14px 40px}
+h1{font-size:25px;text-align:center;margin:8px 0 4px}.sub{text-align:center;opacity:.85;margin:0 0 18px}
+.card{background:#1d3a2a;border:2px solid #d4af37;border-radius:16px;padding:16px;margin-bottom:14px}
+button{width:100%;font-size:18px;font-weight:700;padding:15px;border:0;border-radius:14px;margin-top:10px;cursor:pointer}
+button:active{transform:scale(.98)}button:disabled{opacity:.4}
+.gold{background:#d4af37;color:#12261c}.red{background:#b03030;color:#fff}
+.ghost{background:transparent;color:#fdf6e3;border:2px solid #fdf6e355}
+input{width:100%;font-size:20px;padding:13px;border-radius:12px;border:2px solid #d4af37;background:#0e2016;color:#fdf6e3;text-align:center}
+input.code{text-transform:uppercase;letter-spacing:6px;font-weight:700}
+.bigcode{font-size:50px;font-weight:800;letter-spacing:10px;text-align:center;color:#ffd95e}
+.center{text-align:center}.status{text-align:center;color:#ffd95e;min-height:24px}
+.char{display:block;width:100%;text-align:left;background:#0e2016;color:#fdf6e3;border:2px solid #d4af3755}
+.char small{display:block;font-weight:400;opacity:.85;margin-top:3px}
+.char.taken{opacity:.35}
+ul.party{list-style:none;padding:0;margin:8px 0}
+ul.party li{background:#0e2016;border-radius:10px;padding:9px 12px;margin-bottom:7px}
+.hpbar{height:10px;background:#00000066;border-radius:6px;overflow:hidden;margin-top:5px}
+.hpfill{height:100%;background:#58b368;transition:width .4s}
+.boss{font-size:72px;text-align:center}.bossname{text-align:center;font-size:22px;font-weight:800}
+.bosstitle{text-align:center;opacity:.85;margin-bottom:10px}
+.bosshp{height:24px;background:#0e2016;border-radius:12px;overflow:hidden;border:2px solid #fdf6e355}
+.bosshp .hpfill{background:linear-gradient(90deg,#b03030,#e05a4e)}
+.log{background:#0e2016;border-radius:12px;padding:12px;height:170px;overflow-y:auto;line-height:1.55;font-size:15px}
+.hidden{display:none!important}
+.shake{animation:shake .4s}@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-9px)}75%{transform:translateX(9px)}}
+#btn-action{font-size:23px;padding:22px}
+.turn{text-align:center;font-size:17px;color:#ffd95e;min-height:26px}
+</style></head><body><div class="wrap">
+<h1>🎄 RPG de Natal 🎄</h1>
+<p class="sub">A família unida contra<br><b>os quatro exes malvados da mãe!</b></p>
+
+<section id="screen-home">
+ <div class="card"><button class="gold" id="btn-host">🏠 Criar sala (anfitrião)</button></div>
+ <div class="card"><input id="code" class="code" maxlength="4" placeholder="CÓDIGO">
+ <button class="red" id="btn-join">⚔️ Entrar na sala</button></div>
+ <button class="ghost" id="btn-solo">🧪 Testar sozinha</button>
+ <p class="status" id="home-status"></p>
+</section>
+
+<section id="screen-lobby" class="hidden">
+ <div class="card"><p class="center">Código da sala:</p><div class="bigcode" id="lobby-code"></div>
+ <p class="center">Escolhe teu personagem:</p><div id="chars"></div>
+ <p class="center">Party:</p><ul class="party" id="party-list"></ul>
+ <button class="gold hidden" id="btn-start">⚔️ Começar a caçada aos exes</button>
+ <p class="status" id="lobby-status"></p></div>
+</section>
+
+<section id="screen-battle" class="hidden">
+ <div class="card" id="boss-card"><div class="boss" id="boss-emoji"></div>
+ <div class="bossname" id="boss-name"></div><div class="bosstitle" id="boss-title"></div>
+ <div class="bosshp"><div class="hpfill" id="boss-fill"></div></div>
+ <p class="center" id="boss-hp"></p></div>
+ <div class="card"><ul class="party" id="battle-party"></ul>
+ <p class="turn" id="turn-msg"></p>
+ <button class="red" id="btn-action"></button>
+ <button class="gold hidden" id="btn-next"></button></div>
+ <div class="log" id="log"></div>
+</section>
+</div>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const PREFIX="camila-rpg-natal-exes-";
+const CHARS=[
+ {id:"elsa",emoji:"❄️",name:"Elsa",desc:"Mãe. Poder de gelo em área — pode congelar o ex e ele perde o turno.",btn:"❄️ Congelar!",kind:"dmg",min:12,max:18,freeze:.35},
+ {id:"morrissey",emoji:"🎵",name:"Morrissey",desc:"Irmão. Curandeiro: cura a party inteira com a música dele.",btn:"🎵 Curar com música",kind:"heal",min:14,max:20},
+ {id:"isa",emoji:"🪆",name:"Isa Doll",desc:"Tia boneca. Solta os membros e arremessa: dano altíssimo de perto.",btn:"🪆 Arremessar o braço!",kind:"dmg",min:18,max:28},
+ {id:"hannah1",emoji:"🎬",name:"Hannah 1",desc:"Você. Ligada à Hannah 2: dano compartilhado, mas bate em dobro.",btn:"🎬 Atacar em dobro!",kind:"dmg",min:10,max:15,double:true,link:"hannah2"},
+ {id:"hannah2",emoji:"💙",name:"Hannah 2",desc:"Primo. Ligado à Hannah 1: dano compartilhado, mas bate em dobro.",btn:"💙 Atacar em dobro!",kind:"dmg",min:10,max:15,double:true,link:"hannah1"},
+ {id:"doutora",emoji:"⚖️",name:"A Doutora",desc:"Tia dos rocks e advogada. Dano em grupo por processo.",btn:"⚖️ Processar!",kind:"dmg",min:13,max:20},
+ {id:"avo",emoji:"👑",name:"Avó, a Rainha",desc:"Rainha da família. Bate o cetro no chão: dano curto e respeito imediato.",btn:"👑 Bater o cetro!",kind:"dmg",min:16,max:24,stun:.25},
+];
+const BOSSES=[
+ {emoji:"💸",name:"Emil",title:"o velho rico sem dinheiro",hp:90,atk:[7,12],
+  moves:["jogou um maço de notas falsas na party!","prometeu pagar tudo depois (nunca paga).","tentou impressionar com o carro que não é dele!"],
+  intro:"Emil apareceu ostentando o que não tem!",defeat:"Emil foi derrotado! O dinheiro era de mentira, igual ele."},
+ {emoji:"🏄",name:"Marcelo",title:"o surfista que tá estudando pra concurso",hp:120,atk:[9,15],
+  moves:["pegou uma onda e molhou a party inteira!","disse que vai passar no concurso e aí sim vocês vão ver.","adiou a batalha pra depois da prova (mentira)."],
+  intro:"Marcelo chegou de prancha, estudando pra concurso há anos!",defeat:"Marcelo foi derrotado! Reprovado de novo, coitado."},
+ {emoji:"🪗",name:"Tadeu",title:"o forrozeiro das antigas",hp:150,atk:[11,18],
+  moves:["tocou um forró tão bom que a party dançou sem querer!","girou a sanfona e acertou todo mundo!","chamou todo mundo pra dançar coladinho. Ninguém quis."],
+  intro:"Tadeu chegou com a sanfona! O forró das antigas começou!",defeat:"Tadeu foi derrotado! O forró acabou, graças a Deus."},
+ {emoji:"🧾",name:"Paulo Júnior",title:"o devedor de pensão",hp:190,atk:[13,21],
+  moves:["fugiu da pensão e acertou a party no caminho!","disse que depositou (não depositou).","trocou de número de novo pra não ser encontrado!"],
+  intro:"PAULO JÚNIOR, o devedor de pensão em pessoa!",defeat:"PAULO JÚNIOR FOI DERROTADO! A pensão foi paga (em dano)."},
+ {emoji:"🎸",name:"Kurt Cobain",title:"possuindo a Hannah 1 (plot twist!)",hp:170,atk:[12,19],kurt:true,
+  moves:["tocou um riff que fez a party chorar de emoção!","gritou 'here we are now, entertain us' e acertou todo mundo!","quebrou a guitarra imaginária na party!"],
+  intro:"PLOT TWIST! Hannah 1 foi possuída pelo fantasma do Kurt Cobain — o ex que a mãe namorou num sonho! Ela virou o BOSS FINAL!",
+  defeat:"O espírito do Kurt Cobain foi exorcizado! Hannah 1 voltou! A família venceu o Natal! 🎄🎉🎸"},
+];
+let peer=null,hostConn=null,isHost=false,solo=false,roomCode="";
+let guests=new Map(),state=null,myChar=null;
+function freshState(){return{phase:"lobby",players:[],bossIdx:0,bossHp:0,turn:1,lastActor:null,log:[]};}
+function show(id){["screen-home","screen-lobby","screen-battle"].forEach(s=>$(s).classList.toggle("hidden",s!==id));}
+function myId(){return solo?"solo":(isHost?"host":peer.id);}
+function charOf(p){return CHARS.find(c=>c.id===p.charId);}
+function render(){
+ if(!state)return;
+ if(state.phase==="lobby"){
+  show("screen-lobby");$("lobby-code").textContent=roomCode;
+  const taken=new Set(state.players.map(p=>p.charId));
+  const box=$("chars");box.textContent="";
+  CHARS.forEach(c=>{
+   const b=document.createElement("button");b.className="char"+(taken.has(c.id)&&myChar!==c.id?" taken":"");
+   b.innerHTML=c.emoji+" <b>"+c.name+"</b>"+(myChar===c.id?" ✅ (você)":"")+"<small>"+c.desc+"</small>";
+   b.disabled=taken.has(c.id)&&myChar!==c.id;
+   b.onclick=()=>pick(c.id);box.appendChild(b);
+  });
+  const ul=$("party-list");ul.textContent="";
+  state.players.forEach(p=>{const li=document.createElement("li");const c=charOf(p);
+   li.textContent=c?c.emoji+" "+c.name:"🎅 escolhendo…";ul.appendChild(li);});
+  $("btn-start").classList.toggle("hidden",!isHost);
+  $("lobby-status").textContent=isHost?"Quando todo mundo escolher, começa!":"Esperando o anfitrião começar…";
+  return;
+ }
+ show("screen-battle");
+ const boss=BOSSES[state.bossIdx];
+ $("boss-emoji").textContent=state.bossHp>0?boss.emoji:"💀";
+ $("boss-name").textContent=boss.name;$("boss-title").textContent=boss.title;
+ $("boss-fill").style.width=Math.max(0,state.bossHp/boss.hp*100)+"%";
+ $("boss-hp").textContent=state.bossHp>0?("HP: "+state.bossHp+" / "+boss.hp):"DERROTADO! 🎉";
+ const ul=$("battle-party");ul.textContent="";
+ state.players.forEach(p=>{const c=charOf(p);if(!c)return;
+  const li=document.createElement("li");
+  li.innerHTML=c.emoji+" <b>"+c.name+"</b> — "+Math.max(0,p.hp)+"/100"+(p.hp<=0?" 💀 caiu!":"")+(state.lastActor===p.id?" · descansando":"")+
+   '<div class="hpbar"><div class="hpfill" style="width:'+Math.max(0,p.hp)+'%"></div></div>';
+  ul.appendChild(li);});
+ const me=state.players.find(p=>p.id===myId());
+ const myC=me?charOf(me):null;
+ const btn=$("btn-action");
+ btn.textContent=(boss.kurt&&myC&&myC.id==="hannah1")?"🎸 ATACAR A PARTY (possuída!)":(myC?myC.btn:"⚔️ Atacar");
+ const canAct=state.bossHp>0&&me&&me.hp>0&&state.lastActor!==myId();
+ btn.disabled=!canAct;
+ $("turn-msg").textContent=state.bossHp<=0?"":(!me||me.hp<=0?"Você caiu! A família continua por você 💪":
+   state.lastActor===myId()?"Você já agiu — discute aí quem vai agora! 🗣️":(boss.kurt&&myC&&myC.id==="hannah1"?"Você está POSSUÍDA! Ataca a party, Kurt! 🎸":"Turno da party: discutam e UM aperta o botão! 🗣️"));
+ const next=$("btn-next");
+ const showNext=(isHost||solo)&&state.bossHp<=0;
+ next.classList.toggle("hidden",!showNext);
+ next.textContent=state.bossIdx<BOSSES.length-1?"➡️ Próximo ex malvado":"🏆 Recomeçar a caçada";
+ const log=$("log");log.textContent="";
+ state.log.slice(-40).forEach(l=>{const d=document.createElement("div");d.textContent=l;log.appendChild(d);});
+ log.scrollTop=log.scrollHeight;
+}
+function broadcast(){render();guests.forEach(g=>{try{g.conn.send({type:"state",state});}catch(e){}});}
+function syncPlayers(){
+ const ids=solo?["solo"]:(["host"].concat([...guests.keys()]));
+ const keep=new Map(state.players.map(p=>[p.id,p]));
+ state.players=ids.map(id=>keep.get(id)||{id,charId:null,hp:100});
+}
+function pick(charId){
+ myChar=charId;
+ if(solo||isHost){const me=state.players.find(p=>p.id===myId());if(me)me.charId=charId;broadcast();}
+ else if(hostConn)hostConn.send({type:"pick",charId});
+ render();
+}
+function startBattle(idx){
+ state.phase="battle";state.bossIdx=idx;state.bossHp=BOSSES[idx].hp;state.lastActor=null;state.turn=1;
+ if(idx===0)state.players.forEach(p=>p.hp=100);
+ state.log.push("⚔️ "+BOSSES[idx].intro);
+ broadcast();
+}
+function hurt(p,dmg,why){
+ p.hp=Math.max(0,p.hp-dmg);
+ const c=charOf(p);
+ state.log.push("💥 "+(c?c.name:"Alguém")+" tomou "+dmg+" de dano"+(why?" ("+why+")":"")+".");
+ if(c&&c.link){
+  const other=state.players.find(x=>x.charId===c.link);
+  if(other&&other.hp>0){other.hp=Math.max(0,other.hp-dmg);
+   state.log.push("🔗 "+charOf(other).name+" sentiu junto: -"+dmg+" (Hannahs unidas!).");}
+ }
+}
+function applyAction(playerId){
+ if(!state||state.phase!=="battle"||state.bossHp<=0)return;
+ const p=state.players.find(x=>x.id===playerId);
+ if(!p||p.hp<=0||state.lastActor===playerId)return;
+ const c=charOf(p);if(!c)return;
+ const boss=BOSSES[state.bossIdx];
+ let skipBoss=false;
+ if(boss.kurt&&c.id==="hannah1"){
+  const alive=state.players.filter(x=>x.hp>0&&x.id!==p.id&&charOf(x));
+  if(alive.length){
+   const target=alive[Math.floor(Math.random()*alive.length)];
+   const dmg=boss.atk[0]+Math.floor(Math.random()*(boss.atk[1]-boss.atk[0]+1));
+   state.log.push("🎸 Kurt Cobain (na Hannah 1) "+boss.moves[Math.floor(Math.random()*boss.moves.length)]);
+   hurt(target,dmg);
+  }
+  state.lastActor=playerId;broadcast();shake();return;
+ }
+ if(c.kind==="heal"){
+  const amt=c.min+Math.floor(Math.random()*(c.max-c.min+1));
+  state.players.forEach(x=>{if(x.hp>0)x.hp=Math.min(100,x.hp+amt);});
+  state.log.push("🎵 Morrissey tocou e curou a party inteira em "+amt+"!");
+ }else{
+  let dmg=c.min+Math.floor(Math.random()*(c.max-c.min+1));
+  if(c.double)dmg*=2;
+  state.bossHp=Math.max(0,state.bossHp-dmg);
+  const lines={elsa:"❄️ Elsa congelou "+boss.name+"!",isa:"🪆 Isa Doll arremessou o próprio braço em "+boss.name+"!",
+   hannah1:"🎬 Hannah 1 atacou em dobro!",hannah2:"💙 Hannah 2 atacou em dobro!",
+   doutora:"⚖️ A Doutora processou "+boss.name+"!",avo:"👑 A Rainha bateu o cetro no chão!"};
+  state.log.push(lines[c.id]+" "+dmg+" de dano!");
+  if(c.freeze&&Math.random()<c.freeze&&state.bossHp>0){skipBoss=true;state.log.push("🧊 "+boss.name+" congelou e perdeu o turno!");}
+  if(c.stun&&Math.random()<c.stun&&state.bossHp>0){skipBoss=true;state.log.push("👑 "+boss.name+" se curvou pra Rainha e perdeu o turno!");}
+ }
+ state.lastActor=playerId;
+ if(state.bossHp<=0){
+  state.log.push("🎉 "+boss.defeat);
+  state.players.forEach(x=>{if(x.hp>0)x.hp=Math.min(100,x.hp+25);});
+  state.log.push("🎄 A party recuperou 25 de HP comemorando!");
+  broadcast();shake();return;
+ }
+ if(!skipBoss&&!(boss.kurt&&state.players.some(x=>x.charId==='hannah1'))){
+  const alive=state.players.filter(x=>x.hp>0&&charOf(x));
+  if(alive.length){
+   const target=alive[Math.floor(Math.random()*alive.length)];
+   const dmg=boss.atk[0]+Math.floor(Math.random()*(boss.atk[1]-boss.atk[0]+1));
+   state.log.push("😈 "+boss.name+" "+boss.moves[Math.floor(Math.random()*boss.moves.length)]);
+   hurt(target,dmg);
+   if(state.players.every(x=>x.hp<=0||!charOf(x)))
+    state.log.push("💀 A party caiu… mas família não desiste! Apertem em recomeçar (anfitrião).");
+  }
+ }
+ broadcast();shake();
+}
+function shake(){const card=$("boss-card");card.classList.remove("shake");void card.offsetWidth;card.classList.add("shake");}
+function makeCode(){const L="ABCDEFGHJKMNPQRSTUVWXYZ";let c="";for(let i=0;i<4;i++)c+=L[Math.floor(Math.random()*L.length)];return c;}
+function peerError(err){
+ const map={"peer-unavailable":"Não achei essa sala 😢 Confere o código.","network":"Sem conexão. Confere a internet.","server-error":"O serviço tropeçou. Tenta de novo."};
+ $("home-status").textContent=map[err.type]||("Ops: "+err.type);
+}
+function createRoom(attempt){
+ attempt=attempt||0;roomCode=makeCode();peer=new Peer(PREFIX+roomCode);
+ peer.on("open",()=>{isHost=true;state=freshState();syncPlayers();broadcast();});
+ peer.on("connection",conn=>{
+  conn.on("data",msg=>{
+   if(msg.type==="join"){guests.set(conn.peer,{conn});syncPlayers();broadcast();}
+   else if(msg.type==="pick"){
+    if(state.players.some(p=>p.charId===msg.charId&&p.id!==conn.peer))return;
+    const p=state.players.find(x=>x.id===conn.peer);if(p)p.charId=msg.charId;broadcast();
+   }
+   else if(msg.type==="action")applyAction(conn.peer);
+  });
+  conn.on("close",()=>{guests.delete(conn.peer);syncPlayers();broadcast();});
+ });
+ peer.on("error",err=>{
+  if(err.type==="unavailable-id"&&attempt<5){peer.destroy();createRoom(attempt+1);return;}
+  peerError(err);
+ });
+}
+function joinRoom(){
+ roomCode=$("code").value.trim().toUpperCase();
+ if(roomCode.length!==4){$("home-status").textContent="O código tem 4 letras 😉";return;}
+ $("home-status").textContent="Procurando a sala "+roomCode+"…";
+ peer=new Peer();
+ peer.on("open",()=>{
+  hostConn=peer.connect(PREFIX+roomCode,{reliable:true});
+  hostConn.on("open",()=>hostConn.send({type:"join"}));
+  hostConn.on("data",msg=>{if(msg.type==="state"){state=msg.state;render();}});
+ });
+ peer.on("error",peerError);
+}
+$("btn-host").onclick=()=>{$("home-status").textContent="Criando a sala…";createRoom();};
+$("btn-join").onclick=joinRoom;
+$("btn-solo").onclick=()=>{solo=true;isHost=true;roomCode="SOLO";state=freshState();syncPlayers();broadcast();};
+$("btn-start").onclick=()=>{
+ if(!state.players.some(p=>p.charId)){$("lobby-status").textContent="Alguém precisa escolher um personagem!";return;}
+ startBattle(0);
+};
+$("btn-action").onclick=()=>{
+ if(solo||isHost)applyAction(myId());
+ else if(hostConn)hostConn.send({type:"action"});
+};
+$("btn-next").onclick=()=>{
+ if(state.bossIdx<BOSSES.length-1)startBattle(state.bossIdx+1);
+ else startBattle(0);
+};
+</script></body></html>
