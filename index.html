@@ -220,7 +220,7 @@ function canActNow(p){
  if(state.lastActor===p.id&&eligibleActors().some(x=>x.id!==p.id))return false;
  const c=charOf(p);
  if((c.id==="hannah1"||c.id==="hannah2")&&(state.hannahCd||0)>0&&
-    eligibleActors().some(x=>{const xc=charOf(x);return xc.id!=="hannah1"&&xc.id!=="hannah2";}))return false;
+    eligibleActors().some(x=>{const xc=charOf(x);return xc.id!=="hannah1"&&xc.id!=="hannah2"&&x.id!==state.lastActor;}))return false;
  return true;
 }
 function scaleFor(n){return n>=7?1:n===6?.96:n===5?.9:n===4?.82:n===3?.7:n===2?.55:.35;}
